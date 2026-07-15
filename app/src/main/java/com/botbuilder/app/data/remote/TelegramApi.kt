@@ -7,23 +7,34 @@ import retrofit2.http.*
 import java.util.concurrent.TimeUnit
 
 interface TelegramApi {
-    @GET("bot{token}/getMe")
-    suspend fun getMe(@Path("token") token: String): TgResponse<TgUser>
+    // Using @Url with a full absolute address instead of @Path + base URL resolution.
+    // Reason: a bot token looks like "8748634758:AAHj..." — when combined as a relative
+    // path segment, the colon right after the leading digits gets misread as a URL
+    // "scheme separator" (like mailto: or tel:), which breaks base+relative resolution.
+    // Building the full URL ourselves sidesteps that ambiguity entirely.
+    @GET
+    suspend fun getMe(@Url url: String): TgResponse<TgUser>
 
-    @GET("bot{token}/getUpdates")
+    @GET
     suspend fun getUpdates(
-        @Path("token") token: String,
+        @Url url: String,
         @Query("offset") offset: Long?,
         @Query("timeout") timeout: Int = 30
     ): TgResponse<List<TgUpdate>>
 
-    @POST("bot{token}/sendMessage")
+    @POST
     suspend fun sendMessage(
-        @Path("token") token: String,
+        @Url url: String,
         @Body body: SendMessageBody
     ): TgResponse<TgMessage>
 
     companion object {
+        private const val BASE = "https://api.telegram.org/"
+
+        fun getMeUrl(token: String) = "${BASE}bot$token/getMe"
+        fun getUpdatesUrl(token: String) = "${BASE}bot$token/getUpdates"
+        fun sendMessageUrl(token: String) = "${BASE}bot$token/sendMessage"
+
         // Long-poll timeout (30s) needs a longer client read timeout or every poll will fail.
         fun create(): TelegramApi {
             val client = OkHttpClient.Builder()
@@ -33,7 +44,7 @@ interface TelegramApi {
                 .build()
 
             return Retrofit.Builder()
-                .baseUrl("https://api.telegram.org/")
+                .baseUrl(BASE)
                 .client(client)
                 .addConverterFactory(GsonConverterFactory.create())
                 .build()
@@ -41,3 +52,4 @@ interface TelegramApi {
         }
     }
 }
+

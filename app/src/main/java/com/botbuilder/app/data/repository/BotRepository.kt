@@ -14,7 +14,7 @@ class BotRepository(
     /** Fetches new updates via long polling. Call in a loop from the foreground service. */
     suspend fun pollOnce(): List<TgUpdate> {
         val token = secureStore.botToken ?: return emptyList()
-        val response = telegramApi.getUpdates(token, lastUpdateOffset)
+        val response = telegramApi.getUpdates(TelegramApi.getUpdatesUrl(token), lastUpdateOffset)
         val updates = response.result.orEmpty()
         if (updates.isNotEmpty()) {
             lastUpdateOffset = updates.maxOf { it.updateId } + 1
@@ -45,7 +45,7 @@ class BotRepository(
         }
 
         val token = secureStore.botToken ?: return
-        telegramApi.sendMessage(token, SendMessageBody(chatId = chatId, text = replyText))
+        telegramApi.sendMessage(TelegramApi.sendMessageUrl(token), SendMessageBody(chatId = chatId, text = replyText))
 
         db.conversationLogDao().insert(
             ConversationLog(

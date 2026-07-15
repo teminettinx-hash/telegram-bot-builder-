@@ -99,7 +99,7 @@ class MainActivity : AppCompatActivity() {
         lifecycleScope.launch {
             try {
                 val api = TelegramApi.create()
-                val me = api.getMe(token)
+                val me = api.getMe(TelegramApi.getMeUrl(token))
                 if (me.ok && me.result != null) {
                     secureStore.botToken = token
                     setStatus("Connected as @${me.result.username}", isError = false)
